@@ -1,0 +1,6 @@
+{
+  "name": "claude-yaml-hooks",
+  "description": "Declarative YAML-based hook system for Claude Code",
+  "version": "0.1.0",
+  "author": "claude-yaml-hooks contributors"
+}

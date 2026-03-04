@@ -1,0 +1,17 @@
+{
+  "name": "claude-yaml-hooks",
+  "version": "0.1.0",
+  "description": "Declarative YAML-based hook system for Claude Code",
+  "type": "module",
+  "dependencies": {
+    "js-yaml": "^4"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4",
+    "typescript": "^5",
+    "@types/bun": "latest"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}
