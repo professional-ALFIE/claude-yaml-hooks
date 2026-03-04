@@ -3,28 +3,7 @@
 import { join, resolve } from "path";
 import { existsSync, readFileSync, writeFileSync, readdirSync } from "fs";
 import { homedir } from "os";
-
-const CC_EVENTS = [
-  "SessionStart",
-  "UserPromptSubmit",
-  "PreToolUse",
-  "PermissionRequest",
-  "PostToolUse",
-  "PostToolUseFailure",
-  "Notification",
-  "SubagentStart",
-  "SubagentStop",
-  "Stop",
-  "TeammateIdle",
-  "TaskCompleted",
-  "ConfigChange",
-  "WorktreeCreate",
-  "WorktreeRemove",
-  "PreCompact",
-  "SessionEnd",
-] as const;
-
-type CCEvent = (typeof CC_EVENTS)[number];
+import { CC_EVENT_NAMES } from "./types/index.js";
 
 interface HookEntry {
   hooks: Array<{ type: string; command: string }>;
@@ -70,8 +49,8 @@ function getScriptPath(): string {
 function runDryRun(settingsPath_var: string, scriptPath_var: string): void {
   console.log(`[DRY RUN] Registration plan for ${settingsPath_var}:`);
   console.log("");
-  console.log(`Hooks to append (${CC_EVENTS.length} events):`);
-  for (const event_var of CC_EVENTS) {
+  console.log(`Hooks to append (${CC_EVENT_NAMES.length} events):`);
+  for (const event_var of CC_EVENT_NAMES) {
     console.log(`  - ${event_var} -> ${scriptPath_var}`);
   }
   console.log("");
@@ -120,7 +99,7 @@ function runSetup(settingsPath_var: string, scriptPath_var: string): void {
     settings_var.hooks = {};
   }
 
-  for (const event_var of CC_EVENTS) {
+  for (const event_var of CC_EVENT_NAMES) {
     const existing_var: HookEntry[] = settings_var.hooks[event_var] ?? [];
     settings_var.hooks[event_var] = [
       ...existing_var,

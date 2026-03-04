@@ -1,4 +1,4 @@
-import type { CCEventName, YamlHookConfig, HookExecutionResult } from "../types/index.js";
+import type { CCEventName, YamlHookConfig } from "../types/index.js";
 import { executeCommand } from "./command-executor.js";
 
 /**
