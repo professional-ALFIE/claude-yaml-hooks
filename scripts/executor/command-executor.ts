@@ -24,10 +24,10 @@ export async function executeCommand(
   }
 }
 
-const spawnShellCommand = (
+function spawnShellCommand(
   command: string,
   options: ExecuteOptions,
-): Promise<HookExecutionResult> => {
+): Promise<HookExecutionResult> {
   return new Promise((resolve) => {
     let resolved = false;
     let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
@@ -50,6 +50,8 @@ const spawnShellCommand = (
 
     const proc = spawn("/bin/sh", ["-c", command], {
       cwd,
+      // process.env is already string | undefined, and extraEnv is string-only.
+      // We do not introduce non-string values, so this cast is safe.
       env: mergedEnv as NodeJS.ProcessEnv,
       stdio: ["pipe", "pipe", "pipe"],
       detached: true,
@@ -89,8 +91,8 @@ const spawnShellCommand = (
     proc.on("close", (code: number | null) => {
       safeResolve({
         exitCode: code ?? 1,
-        stdout: stdoutBuffers.join(""),
-        stderr: stderrBuffers.join(""),
+        stdout: Buffer.concat(stdoutBuffers).toString("utf-8"),
+        stderr: Buffer.concat(stderrBuffers).toString("utf-8"),
       });
     });
 
@@ -114,4 +116,4 @@ const spawnShellCommand = (
       proc.stdin.end();
     }
   });
-};
+}

@@ -2,13 +2,14 @@
 import { loadMergedConfig } from "./config/config-merger.js";
 import { normalizeEventName } from "./config/yaml-loader.js";
 import { dispatchHooks, dispatchStatusLine } from "./executor/dispatcher.js";
+import type { StdinPayload } from "./types/index.js";
 
 async function main(): Promise<void> {
   const stdinText = await Bun.stdin.text();
 
-  let parsed: Record<string, unknown>;
+  let parsed: StdinPayload;
   try {
-    parsed = JSON.parse(stdinText || "{}");
+    parsed = JSON.parse(stdinText || "{}") as StdinPayload;
   } catch {
     console.error("[yaml-hooks] Failed to parse stdin JSON");
     process.exit(0);
@@ -16,7 +17,10 @@ async function main(): Promise<void> {
 
   const cwd = process.cwd();
   const merged = loadMergedConfig(cwd);
-  const hookEventName = parsed.hook_event_name as string | undefined;
+  const hookEventName =
+    typeof parsed.hook_event_name === "string"
+      ? parsed.hook_event_name
+      : undefined;
 
   if (hookEventName) {
     const eventName = normalizeEventName(hookEventName);

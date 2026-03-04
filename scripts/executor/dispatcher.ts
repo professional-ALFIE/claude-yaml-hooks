@@ -1,12 +1,23 @@
-import type { CCEventName, YamlHookConfig } from "../types/index.js";
+import type { CCEventName, StdinPayload, YamlHookConfig } from "../types/index.js";
 import { executeCommand } from "./command-executor.js";
 
-/**
- * Simple glob match: replaces "*" with ".*" and tests via RegExp.
- */
+function globToRegex(pattern: string): RegExp {
+  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  const regexStr = escaped.replace(/\*/g, ".*").replace(/\?/g, ".");
+  return new RegExp(`^${regexStr}$`);
+}
+
 function globMatch(pattern: string, str: string): boolean {
-  const regex = new RegExp("^" + pattern.replace(/\*/g, ".*") + "$");
-  return regex.test(str);
+  return globToRegex(pattern).test(str);
+}
+
+function extractToolName(stdinJson: string): string | undefined {
+  try {
+    const payload = JSON.parse(stdinJson) as StdinPayload;
+    return typeof payload.tool_name === "string" ? payload.tool_name : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -70,12 +81,7 @@ export async function dispatchHooks(
     return { exitCode: 0, stdout: "" };
   }
 
-  let toolName: string | undefined;
-  try {
-    toolName = JSON.parse(stdinJson).tool_name as string | undefined;
-  } catch {
-    toolName = undefined;
-  }
+  const toolName = extractToolName(stdinJson);
 
   const filtered = entries.filter((e) => matchesCCMatcher(e.matcher, toolName));
   if (filtered.length === 0) {

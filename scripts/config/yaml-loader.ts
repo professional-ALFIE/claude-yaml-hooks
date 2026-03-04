@@ -25,6 +25,10 @@ export interface YamlLoadResult {
   statusLine: string[];
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /**
  * Normalize an event key (case-insensitive) to a canonical CCEventName.
  * Returns null if the key is not a known event.
@@ -62,11 +66,11 @@ export function loadSingleYaml(filePath: string): YamlLoadResult | null {
     return null;
   }
 
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+  if (!isRecord(parsed)) {
     return null;
   }
 
-  const rawObj = parsed as Record<string, unknown>;
+  const rawObj = parsed;
   const config: YamlHookConfig = {};
   let statusLine: string[] = [];
 
@@ -99,10 +103,7 @@ export function loadSingleYaml(filePath: string): YamlLoadResult | null {
     const entries: HookEntry[] = (
       value as unknown[]
     )
-      .filter(
-        (item): item is Record<string, unknown> =>
-          typeof item === "object" && item !== null && !Array.isArray(item)
-      )
+      .filter((item): item is Record<string, unknown> => isRecord(item))
       .filter((item) => typeof item["command"] === "string" && item["command"].length > 0)
       .map((item) => {
         const entry: HookEntry = { command: item["command"] as string };

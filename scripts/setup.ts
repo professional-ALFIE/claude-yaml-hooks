@@ -46,16 +46,20 @@ function getScriptPath(): string {
   return resolve(import.meta.dir, "yaml-hooks.ts");
 }
 
-function runDryRun(settingsPath_var: string, scriptPath_var: string): void {
+function getCommand(scriptPath_var: string): string {
+  return `bun ${scriptPath_var}`;
+}
+
+function runDryRun(settingsPath_var: string, command_var: string): void {
   console.log(`[DRY RUN] Registration plan for ${settingsPath_var}:`);
   console.log("");
   console.log(`Hooks to append (${CC_EVENT_NAMES.length} events):`);
   for (const event_var of CC_EVENT_NAMES) {
-    console.log(`  - ${event_var} -> ${scriptPath_var}`);
+    console.log(`  - ${event_var} -> ${command_var}`);
   }
   console.log("");
   console.log("statusLine:");
-  console.log(`  - ${scriptPath_var}`);
+  console.log(`  - ${command_var}`);
   console.log("");
   console.log("No files will be modified (dry-run mode)");
   process.exit(0);
@@ -87,13 +91,15 @@ function runRestore(settingsPath_var: string): void {
   process.exit(0);
 }
 
-function runSetup(settingsPath_var: string, scriptPath_var: string): void {
+function runSetup(settingsPath_var: string, command_var: string): void {
   if (existsSync(settingsPath_var)) {
     const backupPath_var = backupSettings(settingsPath_var);
     console.log(`Backed up to: ${backupPath_var}`);
   }
 
   const settings_var = loadSettings(settingsPath_var);
+  let registeredCount_var = 0;
+  let skippedCount_var = 0;
 
   if (!settings_var.hooks) {
     settings_var.hooks = {};
@@ -101,17 +107,37 @@ function runSetup(settingsPath_var: string, scriptPath_var: string): void {
 
   for (const event_var of CC_EVENT_NAMES) {
     const existing_var: HookEntry[] = settings_var.hooks[event_var] ?? [];
+    const existingCommands_var = existing_var.flatMap((entry_var) =>
+      entry_var.hooks
+        .map((hook_var) => hook_var.command)
+        .filter((hookCommand_var): hookCommand_var is string => typeof hookCommand_var === "string"),
+    );
+
+    if (existingCommands_var.includes(command_var)) {
+      skippedCount_var += 1;
+      console.log(`  Skipped: ${event_var} (already registered)`);
+      continue;
+    }
+
     settings_var.hooks[event_var] = [
       ...existing_var,
-      { hooks: [{ type: "command", command: scriptPath_var }] },
+      { hooks: [{ type: "command", command: command_var }] },
     ];
-    console.log(`  Registered: ${event_var} -> ${scriptPath_var}`);
+    registeredCount_var += 1;
+    console.log(`  Registered: ${event_var} -> ${command_var}`);
   }
 
-  settings_var.statusLine = { type: "command", command: scriptPath_var };
-  console.log(`  StatusLine -> ${scriptPath_var}`);
+  if (settings_var.statusLine?.type === "command" && settings_var.statusLine.command === command_var) {
+    skippedCount_var += 1;
+    console.log("  StatusLine skipped (already registered)");
+  } else {
+    settings_var.statusLine = { type: "command", command: command_var };
+    registeredCount_var += 1;
+    console.log(`  StatusLine -> ${command_var}`);
+  }
 
   writeFileSync(settingsPath_var, JSON.stringify(settings_var, null, 2));
+  console.log(`\nSummary: registered ${registeredCount_var}, skipped ${skippedCount_var}`);
   console.log(`\nSettings written to: ${settingsPath_var}`);
 }
 
@@ -121,11 +147,12 @@ const isRestore_var = args_var.includes("--restore");
 
 const settingsPath_var = getSettingsPath();
 const scriptPath_var = getScriptPath();
+const command_var = getCommand(scriptPath_var);
 
 if (isDryRun_var) {
-  runDryRun(settingsPath_var, scriptPath_var);
+  runDryRun(settingsPath_var, command_var);
 } else if (isRestore_var) {
   runRestore(settingsPath_var);
 } else {
-  runSetup(settingsPath_var, scriptPath_var);
+  runSetup(settingsPath_var, command_var);
 }
