@@ -10,6 +10,7 @@
  */
 
 import * as fs from "fs";
+import { homedir } from "os";
 import * as path from "path";
 import * as yaml from "js-yaml";
 import type { CCEventName, HookEntry, YamlHookConfig } from "../types/index.js";
@@ -70,11 +71,10 @@ export function loadSingleYaml(filePath: string): YamlLoadResult | null {
     return null;
   }
 
-  const rawObj = parsed;
   const config: YamlHookConfig = {};
   let statusLine: string[] = [];
 
-  for (const [key, value] of Object.entries(rawObj)) {
+  for (const [key, value] of Object.entries(parsed)) {
     // statusLine is a special top-level key, not a hook event
     if (key.toLowerCase() === "statusline") {
       if (Array.isArray(value)) {
@@ -104,17 +104,29 @@ export function loadSingleYaml(filePath: string): YamlLoadResult | null {
       value as unknown[]
     )
       .filter((item): item is Record<string, unknown> => isRecord(item))
-      .filter((item) => typeof item["command"] === "string" && item["command"].length > 0)
       .map((item) => {
-        const entry: HookEntry = { command: item["command"] as string };
-        if (typeof item["matcher"] === "string") {
-          entry.matcher = item["matcher"];
+        const command = item["command"];
+        if (typeof command !== "string" || command.length === 0) {
+          return null;
         }
-        if (typeof item["timeout"] === "number") {
-          entry.timeout = item["timeout"];
-        }
+
+        const matcher = typeof item["matcher"] === "string" ? item["matcher"] : undefined;
+
+        const timeout = item["timeout"];
+        const validTimeout =
+          typeof timeout === "number" && Number.isFinite(timeout) && timeout > 0
+            ? timeout
+            : undefined;
+
+        const entry: HookEntry = {
+          command,
+          ...(matcher !== undefined ? { matcher } : {}),
+          ...(validTimeout !== undefined ? { timeout: validTimeout } : {}),
+        };
+
         return entry;
-      });
+      })
+      .filter((entry): entry is HookEntry => entry !== null);
 
     config[eventName] = entries;
   }
@@ -126,8 +138,8 @@ export function loadSingleYaml(filePath: string): YamlLoadResult | null {
  * Load YAML hook configs from the two standard paths (global + project).
  * Returns [globalResult, projectResult] — each element is null if not found/unparseable.
  */
-export function loadYamlConfigs(cwd: string): (YamlLoadResult | null)[] {
-  const globalPath = path.join(process.env["HOME"] ?? "~", ".claude", "hooks.yaml");
+export function loadYamlConfigs(cwd: string): [YamlLoadResult | null, YamlLoadResult | null] {
+  const globalPath = path.join(homedir(), ".claude", "hooks.yaml");
   const projectPath = path.join(cwd, ".claude", "hooks.yaml");
 
   return [loadSingleYaml(globalPath), loadSingleYaml(projectPath)];

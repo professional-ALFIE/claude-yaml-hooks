@@ -92,6 +92,16 @@ statusLine:
 - 같은 이벤트에 여러 소스가 있으면 전부 실행하며 중복 제거는 없다.
 - 기존 settings.json 훅과 병행 실행을 허용한다.
 
+## 보안 주의사항
+
+### Supply Chain 위험
+프로젝트별 `.claude/hooks.yaml`은 프로젝트 디렉토리에 위치하므로,
+**git clone한 외부 프로젝트에 악의적 hooks.yaml이 포함될 수 있습니다.**
+
+- 신뢰하지 않는 프로젝트를 clone한 후 `.claude/hooks.yaml` 파일이 있는지 확인하세요.
+- 해당 파일의 command가 안전한지 직접 검토하세요.
+- 글로벌 설정(`~/.claude/hooks.yaml`)은 사용자만 접근 가능하므로 이 위험에 해당하지 않습니다.
+
 ## v1 미지원 기능 (Must NOT Have)
 - matcher DSL 확장 없음
 - 커맨드 결과 후처리 템플릿 없음

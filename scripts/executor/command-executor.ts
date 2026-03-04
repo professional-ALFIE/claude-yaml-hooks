@@ -44,15 +44,14 @@ function spawnShellCommand(
     const { cwd, inputJson, env: extraEnv, timeoutMs = DEFAULT_TIMEOUT_MS } =
       options;
 
-    const mergedEnv = extraEnv
+    const mergedEnv: NodeJS.ProcessEnv = extraEnv
       ? { ...process.env, ...extraEnv }
       : { ...process.env };
 
     const proc = spawn("/bin/sh", ["-c", command], {
       cwd,
-      // process.env is already string | undefined, and extraEnv is string-only.
-      // We do not introduce non-string values, so this cast is safe.
-      env: mergedEnv as NodeJS.ProcessEnv,
+      // process.env values are string | undefined; extraEnv adds string values only.
+      env: mergedEnv,
       stdio: ["pipe", "pipe", "pipe"],
       detached: true,
     });
@@ -67,7 +66,9 @@ function spawnShellCommand(
       proc.kill("SIGTERM");
       forceKillHandle = setTimeout(() => {
         try {
-          process.kill(-proc.pid!, "SIGKILL");
+          if (proc.pid !== undefined) {
+            process.kill(-proc.pid, "SIGKILL");
+          }
         } catch {
           // Process may already be dead — ignore
         }

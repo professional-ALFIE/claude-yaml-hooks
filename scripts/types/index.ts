@@ -23,25 +23,13 @@ export type CCEventName = (typeof CC_EVENT_NAMES)[number];
 type EventNameMap = Record<Lowercase<CCEventName>, CCEventName> &
   Record<string, CCEventName | undefined>;
 
-export const EVENT_NAME_MAP: EventNameMap = {
-  sessionstart: "SessionStart",
-  userpromptsubmit: "UserPromptSubmit",
-  pretooluse: "PreToolUse",
-  permissionrequest: "PermissionRequest",
-  posttooluse: "PostToolUse",
-  posttoolusefailure: "PostToolUseFailure",
-  notification: "Notification",
-  subagentstart: "SubagentStart",
-  subagentstop: "SubagentStop",
-  stop: "Stop",
-  teammateidle: "TeammateIdle",
-  taskcompleted: "TaskCompleted",
-  configchange: "ConfigChange",
-  worktreecreate: "WorktreeCreate",
-  worktreeremove: "WorktreeRemove",
-  precompact: "PreCompact",
-  sessionend: "SessionEnd",
-};
+export const EVENT_NAME_MAP: EventNameMap = CC_EVENT_NAMES.reduce(
+  (acc, name) => {
+    acc[name.toLowerCase() as Lowercase<CCEventName>] = name;
+    return acc;
+  },
+  {} as Record<Lowercase<CCEventName>, CCEventName>,
+) as EventNameMap;
 
 /** CC가 stdin으로 전달하는 JSON payload 공통 구조 */
 export interface StdinPayload {
@@ -54,9 +42,9 @@ export interface StdinPayload {
 }
 
 export interface HookEntry {
-  matcher?: string;
-  command: string;
-  timeout?: number;
+  readonly matcher?: string;
+  readonly command: string;
+  readonly timeout?: number;
 }
 
 export type YamlHookConfig = Partial<Record<CCEventName, HookEntry[]>>;
@@ -67,4 +55,4 @@ export interface HookExecutionResult {
   stderr: string;
 }
 
-export type StatusLineConfig = string[];
+export type StatusLineConfig = readonly string[];

@@ -1,17 +1,17 @@
 #!/usr/bin/env bun
 
-import { join, resolve } from "path";
+import { basename, dirname, join, resolve } from "path";
 import { existsSync, readFileSync, writeFileSync, readdirSync } from "fs";
 import { homedir } from "os";
 import { CC_EVENT_NAMES } from "./types/index.js";
 
-interface HookEntry {
+interface SettingsHookEntry {
   hooks: Array<{ type: string; command: string }>;
   matcher?: string;
 }
 
 interface Settings {
-  hooks?: Record<string, HookEntry[]>;
+  hooks?: Record<string, SettingsHookEntry[]>;
   statusLine?: { type: string; command: string } | null;
   [key: string]: unknown;
 }
@@ -47,7 +47,7 @@ function getScriptPath(): string {
 }
 
 function getCommand(scriptPath_var: string): string {
-  return `bun ${scriptPath_var}`;
+  return `bun "${scriptPath_var}"`;
 }
 
 function runDryRun(settingsPath_var: string, command_var: string): void {
@@ -66,8 +66,8 @@ function runDryRun(settingsPath_var: string, command_var: string): void {
 }
 
 function runRestore(settingsPath_var: string): void {
-  const dir_var = settingsPath_var.substring(0, settingsPath_var.lastIndexOf("/"));
-  const filename_var = settingsPath_var.substring(settingsPath_var.lastIndexOf("/") + 1);
+  const dir_var = dirname(settingsPath_var);
+  const filename_var = basename(settingsPath_var);
 
   if (!existsSync(dir_var)) {
     console.error(`Error: Directory not found: ${dir_var}`);
@@ -106,12 +106,13 @@ function runSetup(settingsPath_var: string, command_var: string): void {
   }
 
   for (const event_var of CC_EVENT_NAMES) {
-    const existing_var: HookEntry[] = settings_var.hooks[event_var] ?? [];
-    const existingCommands_var = existing_var.flatMap((entry_var) =>
-      entry_var.hooks
+    const existing_var: SettingsHookEntry[] = settings_var.hooks[event_var] ?? [];
+    const existingCommands_var = existing_var.flatMap((entry_var) => {
+      if (!Array.isArray(entry_var.hooks)) return [];
+      return entry_var.hooks
         .map((hook_var) => hook_var.command)
-        .filter((hookCommand_var): hookCommand_var is string => typeof hookCommand_var === "string"),
-    );
+        .filter((hookCommand_var): hookCommand_var is string => typeof hookCommand_var === "string");
+    });
 
     if (existingCommands_var.includes(command_var)) {
       skippedCount_var += 1;
@@ -131,6 +132,12 @@ function runSetup(settingsPath_var: string, command_var: string): void {
     skippedCount_var += 1;
     console.log("  StatusLine skipped (already registered)");
   } else {
+    const hasDifferentStatusLine_var =
+      settings_var.statusLine != null &&
+      (settings_var.statusLine.type !== "command" || settings_var.statusLine.command !== command_var);
+    if (hasDifferentStatusLine_var) {
+      console.warn("Warning: Existing statusLine will be replaced. Use --restore to revert.");
+    }
     settings_var.statusLine = { type: "command", command: command_var };
     registeredCount_var += 1;
     console.log(`  StatusLine -> ${command_var}`);

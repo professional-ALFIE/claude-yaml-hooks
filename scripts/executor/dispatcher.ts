@@ -25,9 +25,9 @@ function extractToolName(stdinJson: string): string | undefined {
  *
  * Rules:
  * - matcher === undefined → catch-all (true)
- * - toolName === undefined → no tool context (true)
+ * - toolName === undefined → no tool context (false)
+ * - /regex/ form: treated as RegExp only when matcher is a single regex literal
  * - pipe "|" separator: OR match across parts
- * - /regex/ form: treated as RegExp
  * - "*" containing: glob match
  * - otherwise: exact string comparison
  */
@@ -36,21 +36,25 @@ export function matchesCCMatcher(
   toolName: string | undefined,
 ): boolean {
   if (matcher === undefined) return true;
-  if (toolName === undefined) return true;
+  if (toolName === undefined) return false;
+
+  const trimmedMatcher = matcher.trim();
+  if (
+    trimmedMatcher.startsWith("/")
+    && trimmedMatcher.endsWith("/")
+    && trimmedMatcher.length > 2
+  ) {
+    try {
+      const regexStr = trimmedMatcher.slice(1, -1);
+      return new RegExp(regexStr).test(toolName);
+    } catch {
+      return false;
+    }
+  }
 
   const parts = matcher.split("|");
   return parts.some((part) => {
     const trimmed = part.trim();
-
-    // /regex/ form
-    if (trimmed.startsWith("/") && trimmed.endsWith("/") && trimmed.length > 2) {
-      try {
-        const regexStr = trimmed.slice(1, -1);
-        return new RegExp(regexStr).test(toolName);
-      } catch {
-        return false;
-      }
-    }
 
     // glob form
     if (trimmed.includes("*")) {
@@ -100,7 +104,7 @@ export async function dispatchHooks(
 
   const exitCode = Math.max(...results.map((r) => r.exitCode));
   const stdout = results
-    .map((r) => r.stdout)
+    .map((r) => r.stdout.trimEnd())
     .filter((s) => s)
     .join("\n");
 

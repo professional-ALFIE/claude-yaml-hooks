@@ -81,10 +81,11 @@ bun run scripts/setup.ts --restore
 - **기존 훅 보존**: 기존 훅은 삭제되지 않고 **append** 방식으로 추가됩니다.
 - **백업**: 수정 전 `{settingsPath}.bak.{timestamp}` 형태로 자동 백업됩니다.
 - **절대 경로**: `yaml-hooks.ts`는 `scripts/` 디렉토리 기준의 절대 경로로 등록됩니다.
-- **statusLine 덮어쓰기**: statusLine은 단일 객체로 교체됩니다.
+- **statusLine 덮어쓰기**: statusLine은 기존 값이 다르면 경고 후 교체됩니다.
 
 ## 주의사항
 
 - 기존 훅은 **삭제되지 않습니다**. 동일 이벤트에 새 항목이 추가됩니다.
-- 중복 실행 시 해당 이벤트의 훅이 한 번 더 추가됩니다.
+- 중복 실행 시 이미 등록된 훅은 건너뛰고 새 항목만 추가합니다.
 - `--restore` 실행 전 백업 파일이 없으면 오류가 발생합니다.
+- **Supply Chain 위험**: 프로젝트별 `.claude/hooks.yaml`은 외부 저장소에 포함될 수 있으므로, clone 후 해당 파일의 command를 반드시 검토하세요.
